@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v1.2 (2026-08-28): 기수별현황 매트릭스, 스태프 수정, 스케줄 등록(복사), 기수 검색 추가 / 마크 의미 수정 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -93,6 +94,19 @@ header.top .stamp{
   font-weight: 700;
   line-height:1.1;
   text-align:center;
+}
+header.top .version-tag{
+  position:absolute;
+  right: 18px;
+  top: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--navy-deep);
+  background: var(--gold-soft);
+  padding: 1px 7px;
+  border-radius: 999px;
+  line-height: 1.5;
 }
 
 /* ---------- Tabs ---------- */
@@ -418,6 +432,8 @@ table.matrix tr.section-row td{
 .mk{ font-size: 13px; color: var(--line); }
 .mk.filled{ color: var(--navy); }
 .mk.hollow{ color: var(--gold); }
+.mk.half{ color: var(--warn); }
+.mk.ended{ font-size: 9.5px; font-weight:700; color: var(--ink-soft); }
 .matrix-legend{
   font-size: 11px; color: var(--ink-soft); margin-top: 8px; line-height:1.7;
 }
@@ -474,6 +490,7 @@ footer.tabbar button.active .ic{ color: var(--gold); }
   <h1>수주반 스텝현황</h1>
   <div class="sub">전도폭발훈련 31~62기 스태프 · 통계 · 스케줄 통합관리</div>
   <div class="stamp">JEE<br>수주</div>
+  <div class="version-tag">v1.2</div>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="staff">스태프</button>
     <button class="tab-btn" data-tab="cohort">기수통계</button>
@@ -514,8 +531,9 @@ footer.tabbar button.active .ic{ color: var(--gold); }
       <table class="matrix" id="matrixTable"></table>
     </div>
     <div class="matrix-legend">
-      <span class="mk filled">●</span> 교사로 참여한 기수 &nbsp;&nbsp;
-      <span class="mk hollow">○</span> 헬퍼/예비헬퍼로 참여한 기수<br>
+      <span class="mk filled">●</span> 교사로 섬김 &nbsp;&nbsp;
+      <span class="mk hollow">○</span> 헬퍼로 섬김 &nbsp;&nbsp;
+      <span class="mk half">◐</span> 파트타임<br>
       이름을 탭하면 상세 정보를 볼 수 있습니다.
     </div>
   </section>
@@ -625,7 +643,7 @@ footer.tabbar button.active .ic{ color: var(--gold); }
       <div class="f-field">
         <label>참여기수(현재 현황)</label>
         <input type="text" id="f_participation" placeholder="예: 60기:●, 61기:●">
-        <div class="f-hint">"기수:마크" 형식, 쉼표로 구분. 마크는 ●(정회원)/◎(시작)/◐(일부기간)</div>
+        <div class="f-hint">"기수:마크" 형식, 쉼표로 구분. 마크는 ●(교사)/◎(헬퍼)/◐(파트타임)/종료</div>
       </div>
 
       <div class="f-field">
@@ -727,7 +745,7 @@ footer.tabbar button.active .ic{ color: var(--gold); }
     <div class="detail-grid" id="mGrid"></div>
     <h3 class="section">기수별 참여 이력</h3>
     <div class="timeline" id="mTimeline"></div>
-    <div class="legend">● 정회원(전기간) &nbsp; ◎ 시작/신규합류 &nbsp; ◐ 일부기간</div>
+    <div class="legend">● 교사로 섬김 &nbsp; ◎ 헬퍼로 섬김 &nbsp; ◐ 파트타임 &nbsp; 종료 = 종료</div>
     <button class="submit-btn" style="margin-top:14px;" onclick="openEditStaff()">정보 수정</button>
     <button class="close-btn" style="background:transparent;color:var(--ink-soft);" onclick="closeSheet()">닫기</button>
   </div>
@@ -1051,6 +1069,15 @@ function cohortLabelMap_(){
   return map;
 }
 
+function markCell_(mark){
+  if(!mark) return '';
+  if(mark === '●') return '<span class="mk filled" title="교사로 섬김">●</span>';
+  if(mark === '◎') return '<span class="mk hollow" title="헬퍼로 섬김">○</span>';
+  if(mark === '◐') return '<span class="mk half" title="파트타임">◐</span>';
+  if(mark === '종료') return '<span class="mk ended" title="종료">종료</span>';
+  return `<span class="mk" title="${mark}">${mark}</span>`;
+}
+
 function renderMatrix(){
   const labelMap = cohortLabelMap_();
   const gisuSet = new Set();
@@ -1073,23 +1100,23 @@ function renderMatrix(){
   });
   html += '</tr></thead><tbody>';
 
-  function renderGroup(title, list, filled){
+  function renderGroup(title, list){
     if(!list.length) return;
     html += `<tr class="section-row"><td colspan="${gisuList.length+1}">${title} (${list.length}명)</td></tr>`;
     list.forEach(s=>{
       const idx = DATA.staff.indexOf(s);
       html += `<tr><td class="namecell" onclick="openStaff(${idx})">${s['이름']}</td>`;
       gisuList.forEach(n=>{
-        const has = (s['참여기수']||{})[n+'기'];
-        html += `<td>${has ? `<span class="mk ${filled?'filled':'hollow'}">${filled?'●':'○'}</span>` : ''}</td>`;
+        const mark = (s['참여기수']||{})[n+'기'];
+        html += `<td>${markCell_(mark)}</td>`;
       });
       html += '</tr>';
     });
   }
 
-  renderGroup('교사', teachers, true);
-  renderGroup('헬퍼', helpers, false);
-  renderGroup('예비헬퍼', preHelpers, false);
+  renderGroup('교사', teachers);
+  renderGroup('헬퍼', helpers);
+  renderGroup('예비헬퍼', preHelpers);
 
   html += '</tbody>';
   document.getElementById('matrixTable').innerHTML = html;
