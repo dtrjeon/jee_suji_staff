@@ -1,0 +1,17 @@
+{
+  "name": "전도폭발 수주반 스텝현황",
+  "short_name": "수주스텝",
+  "description": "전도폭발훈련 수주반 스태프 이력·기수통계·훈련스케줄 통합관리",
+  "start_url": "./index_staffstatus.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f4ee",
+  "theme_color": "#1b2a4a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

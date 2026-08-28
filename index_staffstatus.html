@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>전도폭발 수주반 스텝현황</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b2a4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="수주스텝">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <style>
 @font-face {
@@ -306,6 +317,51 @@ main{
 .sched-tags{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
 .tag{ font-size:11px; background: var(--cream); border-radius:6px; padding:3px 8px; color:var(--ink-soft); font-weight:600;}
 
+/* ---------- FAB ---------- */
+.fab{
+  position: fixed;
+  right: 18px;
+  bottom: 78px;
+  width: 54px; height:54px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy-deep);
+  border: none;
+  font-size: 26px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(184,134,63,0.4);
+  cursor: pointer;
+  z-index: 25;
+  display:flex; align-items:center; justify-content:center;
+  line-height:1;
+}
+.fab.hidden{ display:none; }
+
+/* ---------- form (add staff) ---------- */
+.form-grid{ display:flex; flex-direction:column; gap:12px; margin-bottom: 14px; }
+.form-row{ display:flex; gap:10px; }
+.form-row > *{ flex:1; }
+.f-field label{
+  display:block; font-size:11.5px; font-weight:700; color: var(--ink-soft); margin-bottom:5px;
+}
+.f-field input, .f-field select{
+  width:100%; border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--ink);
+  background: var(--paper);
+}
+.f-field input:focus, .f-field select:focus{ outline: 2px solid var(--gold); outline-offset:1px; }
+.f-hint{ font-size:11px; color: var(--ink-soft); margin-top:4px; }
+.submit-btn{
+  width:100%; padding: 13px; border:none; border-radius: 12px;
+  background: var(--navy); color:#fff; font-weight:700; font-size:14.5px; cursor:pointer;
+}
+.submit-btn:disabled{ opacity:.55; }
+.form-msg{
+  font-size: 12.5px; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; display:none;
+}
+.form-msg.err{ display:block; background:#fbeae2; color: var(--warn); }
+.form-msg.ok{ display:block; background:#e5f2ea; color: var(--good); }
+
 /* ---------- loading / error ---------- */
 #loadingBar{
   position:fixed; top:0; left:0; right:0; height:3px; background: var(--gold);
@@ -373,6 +429,8 @@ footer.tabbar button.active .ic{ color: var(--gold); }
     <div class="staff-list" id="staffList"></div>
   </section>
 
+  <button class="fab" id="addFab" onclick="openAddStaff()" aria-label="신규 스태프 등록">+</button>
+
   <!-- ============ COHORT PANEL ============ -->
   <section class="panel" id="panel-cohort">
     <div class="stat-summary" id="cohortSummary"></div>
@@ -390,6 +448,106 @@ footer.tabbar button.active .ic{ color: var(--gold); }
   <button class="tab-btn" data-tab="cohort"><span class="ic">&#128202;</span>기수통계</button>
   <button class="tab-btn" data-tab="schedule"><span class="ic">&#128197;</span>스케줄</button>
 </footer>
+
+<!-- ============ 신규 스태프 등록 MODAL ============ -->
+<div class="overlay" id="addOverlay">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h2>신규 스태프 등록</h2>
+    <div class="sub">스태프 시트에 새 행으로 바로 추가됩니다</div>
+
+    <div class="form-msg" id="addMsg"></div>
+
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="f-field">
+          <label>구분 *</label>
+          <select id="f_gubun">
+            <option value="교사">교사</option>
+            <option value="헬퍼">헬퍼</option>
+            <option value="예비헬퍼">예비헬퍼</option>
+          </select>
+        </div>
+        <div class="f-field">
+          <label>성별</label>
+          <select id="f_gender">
+            <option value="">-</option>
+            <option value="남">남</option>
+            <option value="여">여</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="f-field">
+        <label>이름 *</label>
+        <input type="text" id="f_name" placeholder="예: 홍길동">
+      </div>
+
+      <div class="form-row">
+        <div class="f-field">
+          <label>식별</label>
+          <input type="text" id="f_sikbyeol" placeholder="예: A">
+        </div>
+        <div class="f-field">
+          <label>전화</label>
+          <input type="text" id="f_phone" placeholder="010-0000-0000">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="f-field">
+          <label>1단계 이수기수</label>
+          <input type="text" id="f_s1" placeholder="예: 62">
+        </div>
+        <div class="f-field">
+          <label>5단계 이수기수</label>
+          <input type="text" id="f_s5" placeholder="예: 66">
+        </div>
+      </div>
+
+      <div class="f-field">
+        <label>임상교회</label>
+        <input type="text" id="f_church" placeholder="예: 지구촌교회">
+      </div>
+
+      <div class="f-field">
+        <label>임상기간</label>
+        <input type="text" id="f_gigan" placeholder="예: 2026.06.15~06.19 (제348회)">
+      </div>
+
+      <div class="form-row">
+        <div class="f-field">
+          <label>헬퍼/교사 봉사시작</label>
+          <input type="text" id="f_svcstart" placeholder="예: 62기">
+        </div>
+        <div class="f-field">
+          <label>헬퍼/교사 봉사만료</label>
+          <input type="text" id="f_svcend" placeholder="예: 62기">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="f-field">
+          <label>헬퍼헌신기간(년)</label>
+          <input type="text" id="f_hgigan" placeholder="예: 0.5">
+        </div>
+        <div class="f-field">
+          <label>헌신총기간(년)</label>
+          <input type="text" id="f_tgigan" placeholder="예: 0.5">
+        </div>
+      </div>
+
+      <div class="f-field">
+        <label>비밀번호 *</label>
+        <input type="password" id="f_pw" placeholder="등록 비밀번호">
+        <div class="f-hint">담당자에게 문의해 등록 비밀번호를 확인하세요.</div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="addSubmitBtn" onclick="submitAddStaff()">등록하기</button>
+    <button class="close-btn" style="background:transparent;color:var(--ink-soft);margin-top:8px;" onclick="closeAddSheet()">취소</button>
+  </div>
+</div>
 
 <!-- ============ STAFF DETAIL MODAL ============ -->
 <div class="overlay" id="staffOverlay">
@@ -449,6 +607,7 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
     const tab = btn.dataset.tab;
     document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
     document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id === 'panel-'+tab));
+    document.getElementById('addFab').classList.toggle('hidden', tab !== 'staff');
     window.scrollTo({top:0, behavior:'smooth'});
   });
 });
@@ -552,6 +711,90 @@ document.getElementById('staffOverlay').addEventListener('click', (e)=>{
   if(e.target.id === 'staffOverlay') closeSheet();
 });
 
+// ---------------- 신규 스태프 등록 ----------------
+function openAddStaff(){
+  document.getElementById('addMsg').className = 'form-msg';
+  document.getElementById('addMsg').textContent = '';
+  document.getElementById('addOverlay').classList.add('show');
+}
+function closeAddSheet(){
+  document.getElementById('addOverlay').classList.remove('show');
+}
+document.getElementById('addOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'addOverlay') closeAddSheet();
+});
+
+async function submitAddStaff(){
+  const name = document.getElementById('f_name').value.trim();
+  const pw = document.getElementById('f_pw').value;
+  const msg = document.getElementById('addMsg');
+
+  if(!name){
+    msg.className = 'form-msg err'; msg.textContent = '이름을 입력해주세요.'; return;
+  }
+  if(!pw){
+    msg.className = 'form-msg err'; msg.textContent = '비밀번호를 입력해주세요.'; return;
+  }
+
+  const payload = {
+    '구분': document.getElementById('f_gubun').value,
+    '이름': name,
+    '식별': document.getElementById('f_sikbyeol').value.trim(),
+    '성별': document.getElementById('f_gender').value,
+    '전화': document.getElementById('f_phone').value.trim(),
+    '1단계': document.getElementById('f_s1').value.trim(),
+    '5단계': document.getElementById('f_s5').value.trim(),
+    '임상교회': document.getElementById('f_church').value.trim(),
+    '임상기간': document.getElementById('f_gigan').value.trim(),
+    '헬퍼교사봉사시작': document.getElementById('f_svcstart').value.trim(),
+    '헬퍼교사봉사만료': document.getElementById('f_svcend').value.trim(),
+    '헬퍼헌신기간': document.getElementById('f_hgigan').value.trim(),
+    '헌신총기간': document.getElementById('f_tgigan').value.trim(),
+    '참여기수': {}
+  };
+
+  const btn = document.getElementById('addSubmitBtn');
+  btn.disabled = true; btn.textContent = '등록 중...';
+
+  try{
+    const res = await fetch(CFG.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'addStaff', pw: pw, payload: payload })
+    });
+    const json = await res.json();
+
+    if(json.ok){
+      msg.className = 'form-msg ok';
+      msg.textContent = json.duplicateName
+        ? '등록 완료 (동명이인이 이미 있어 확인이 필요할 수 있습니다)'
+        : '등록 완료되었습니다.';
+      await loadData();
+      setTimeout(()=>{
+        closeAddSheet();
+        clearAddForm();
+      }, 900);
+    } else {
+      msg.className = 'form-msg err';
+      msg.textContent = json.error || '등록에 실패했습니다.';
+    }
+  } catch(e){
+    msg.className = 'form-msg err';
+    msg.textContent = '등록 중 오류가 발생했습니다: ' + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = '등록하기';
+  }
+}
+
+function clearAddForm(){
+  ['f_name','f_sikbyeol','f_phone','f_s1','f_s5','f_church','f_gigan',
+   'f_svcstart','f_svcend','f_hgigan','f_tgigan','f_pw'].forEach(id=>{
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f_gubun').value = '교사';
+  document.getElementById('f_gender').value = '';
+}
+
 // ---------------- Cohort ----------------
 function renderCohort(){
   const rows = DATA.cohort.filter(r => r['결신율'] !== null && r['결신율'] !== undefined && r['결신율'] !== '');
@@ -625,6 +868,15 @@ function toggleSched(idx){
 }
 
 loadData();
+
+// ---------------- PWA: 서비스워커 등록 ----------------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err=>{
+      console.log('서비스워커 등록 실패(오프라인 캐시만 비활성, 앱 기능엔 영향 없음):', err);
+    });
+  });
+}
 </script>
 </body>
 </html>
