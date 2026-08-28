@@ -362,6 +362,76 @@ main{
 .form-msg.err{ display:block; background:#fbeae2; color: var(--warn); }
 .form-msg.ok{ display:block; background:#e5f2ea; color: var(--good); }
 
+/* ---------- Matrix (기수별 스탭인원 현황) ---------- */
+.matrix-scroll{
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+table.matrix{
+  border-collapse: collapse;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+table.matrix th, table.matrix td{
+  padding: 6px 7px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+table.matrix th.colhead{
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+  font-size: 10.5px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+table.matrix th.namehead, table.matrix td.namecell{
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  z-index: 3;
+  text-align: left;
+  font-weight: 700;
+  min-width: 82px;
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  color: var(--navy);
+}
+table.matrix th.namehead{ z-index: 4; background: var(--navy); color:#fff; }
+table.matrix tr.section-row td{
+  background: var(--cream);
+  font-weight: 800;
+  color: var(--navy);
+  text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.mk{ font-size: 13px; color: var(--line); }
+.mk.filled{ color: var(--navy); }
+.mk.hollow{ color: var(--gold); }
+.matrix-legend{
+  font-size: 11px; color: var(--ink-soft); margin-top: 8px; line-height:1.7;
+}
+
+/* ---------- Schedule 등록 폼 ---------- */
+.week-input-row{
+  display:flex; align-items:center; gap:8px; margin-bottom:6px;
+}
+.week-input-row .wl{ width: 40px; flex:none; font-size:12px; font-weight:700; color:var(--ink-soft); }
+.week-input-row input{
+  flex:1; border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+  font-size:13px; font-family:inherit;
+}
+
 /* ---------- loading / error ---------- */
 #loadingBar{
   position:fixed; top:0; left:0; right:0; height:3px; background: var(--gold);
@@ -407,6 +477,7 @@ footer.tabbar button.active .ic{ color: var(--gold); }
   <nav class="tabs">
     <button class="tab-btn active" data-tab="staff">스태프</button>
     <button class="tab-btn" data-tab="cohort">기수통계</button>
+    <button class="tab-btn" data-tab="matrix">기수별현황</button>
     <button class="tab-btn" data-tab="schedule">스케줄</button>
   </nav>
 </header>
@@ -417,7 +488,7 @@ footer.tabbar button.active .ic{ color: var(--gold); }
   <!-- ============ STAFF PANEL ============ -->
   <section class="panel active" id="panel-staff">
     <div class="searchbar">
-      <input type="text" id="staffSearch" placeholder="이름 · 임상교회 · 성별로 검색">
+      <input type="text" id="staffSearch" placeholder="이름 · 임상교회 · 성별 · 기수(예: 61)로 검색">
     </div>
     <div class="filter-chips" id="staffFilters">
       <div class="chip active" data-role="all">전체</div>
@@ -437,15 +508,29 @@ footer.tabbar button.active .ic{ color: var(--gold); }
     <div class="cohort-list" id="cohortList"></div>
   </section>
 
+  <!-- ============ MATRIX PANEL (기수별 스탭인원 현황) ============ -->
+  <section class="panel" id="panel-matrix">
+    <div class="matrix-scroll">
+      <table class="matrix" id="matrixTable"></table>
+    </div>
+    <div class="matrix-legend">
+      <span class="mk filled">●</span> 교사로 참여한 기수 &nbsp;&nbsp;
+      <span class="mk hollow">○</span> 헬퍼/예비헬퍼로 참여한 기수<br>
+      이름을 탭하면 상세 정보를 볼 수 있습니다.
+    </div>
+  </section>
+
   <!-- ============ SCHEDULE PANEL ============ -->
   <section class="panel" id="panel-schedule">
     <div class="sched-list" id="schedList"></div>
   </section>
+  <button class="fab" id="schedFab" onclick="openAddSchedule()" aria-label="신규 스케줄 등록" style="display:none;">+</button>
 </main>
 
 <footer class="tabbar">
   <button class="tab-btn active" data-tab="staff"><span class="ic">&#128100;</span>스태프</button>
   <button class="tab-btn" data-tab="cohort"><span class="ic">&#128202;</span>기수통계</button>
+  <button class="tab-btn" data-tab="matrix"><span class="ic">&#128203;</span>기수별현황</button>
   <button class="tab-btn" data-tab="schedule"><span class="ic">&#128197;</span>스케줄</button>
 </footer>
 
@@ -453,8 +538,8 @@ footer.tabbar button.active .ic{ color: var(--gold); }
 <div class="overlay" id="addOverlay">
   <div class="sheet">
     <div class="grabber"></div>
-    <h2>신규 스태프 등록</h2>
-    <div class="sub">스태프 시트에 새 행으로 바로 추가됩니다</div>
+    <h2 id="formTitle">신규 스태프 등록</h2>
+    <div class="sub" id="formSub">스태프 시트에 새 행으로 바로 추가됩니다</div>
 
     <div class="form-msg" id="addMsg"></div>
 
@@ -538,14 +623,98 @@ footer.tabbar button.active .ic{ color: var(--gold); }
       </div>
 
       <div class="f-field">
+        <label>참여기수(현재 현황)</label>
+        <input type="text" id="f_participation" placeholder="예: 60기:●, 61기:●">
+        <div class="f-hint">"기수:마크" 형식, 쉼표로 구분. 마크는 ●(정회원)/◎(시작)/◐(일부기간)</div>
+      </div>
+
+      <div class="f-field">
         <label>비밀번호 *</label>
-        <input type="password" id="f_pw" placeholder="등록 비밀번호">
-        <div class="f-hint">담당자에게 문의해 등록 비밀번호를 확인하세요.</div>
+        <input type="password" id="f_pw" placeholder="등록/수정 비밀번호">
+        <div class="f-hint">담당자에게 문의해 비밀번호를 확인하세요.</div>
       </div>
     </div>
 
-    <button class="submit-btn" id="addSubmitBtn" onclick="submitAddStaff()">등록하기</button>
+    <button class="submit-btn" id="addSubmitBtn" onclick="submitStaffForm()">등록하기</button>
     <button class="close-btn" style="background:transparent;color:var(--ink-soft);margin-top:8px;" onclick="closeAddSheet()">취소</button>
+  </div>
+</div>
+
+<!-- ============ 신규 스케줄 등록 MODAL ============ -->
+<div class="overlay" id="scheduleOverlay">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h2>신규 기수 스케줄 등록</h2>
+    <div class="sub">기존 기수를 선택하면 내용을 복사해서 수정할 수 있습니다</div>
+
+    <div class="form-msg" id="schedMsg"></div>
+
+    <div class="form-grid">
+      <div class="f-field">
+        <label>복사할 기존 기수 (선택)</label>
+        <select id="sf_template" onchange="applyScheduleTemplate()">
+          <option value="">-- 빈 양식으로 시작 --</option>
+        </select>
+      </div>
+
+      <div class="f-field">
+        <label>기수라벨 *</label>
+        <input type="text" id="sf_gisulabel" placeholder="예: 62기(26.하)">
+      </div>
+
+      <div class="f-field">
+        <label>훈련기간</label>
+        <input type="text" id="sf_period" placeholder="예: 26.09/01~11/30">
+      </div>
+
+      <div class="form-row">
+        <div class="f-field">
+          <label>반장</label>
+          <input type="text" id="sf_banjang" placeholder="이름">
+        </div>
+        <div class="f-field">
+          <label>총무</label>
+          <input type="text" id="sf_chongmu" placeholder="이름">
+        </div>
+      </div>
+
+      <h3 class="section" style="margin-top:4px;">주차별 일정</h3>
+      <div id="sf_weeks"></div>
+
+      <div class="f-field">
+        <label>비고</label>
+        <input type="text" id="sf_bigo" placeholder="예: JEE">
+      </div>
+
+      <div class="form-row">
+        <div class="f-field">
+          <label>그룹보고 횟수</label>
+          <input type="text" id="sf_group" placeholder="예: 4">
+        </div>
+        <div class="f-field">
+          <label>전체보고 횟수</label>
+          <input type="text" id="sf_full" placeholder="예: 3">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="f-field">
+          <label>휴강 횟수</label>
+          <input type="text" id="sf_hyu" placeholder="예: 2">
+        </div>
+        <div class="f-field">
+          <label>총계</label>
+          <input type="text" id="sf_total" placeholder="예: 13">
+        </div>
+      </div>
+
+      <div class="f-field">
+        <label>비밀번호 *</label>
+        <input type="password" id="sf_pw" placeholder="등록 비밀번호">
+      </div>
+    </div>
+
+    <button class="submit-btn" id="schedSubmitBtn" onclick="submitSchedule()">등록하기</button>
+    <button class="close-btn" style="background:transparent;color:var(--ink-soft);margin-top:8px;" onclick="closeScheduleSheet()">취소</button>
   </div>
 </div>
 
@@ -559,7 +728,8 @@ footer.tabbar button.active .ic{ color: var(--gold); }
     <h3 class="section">기수별 참여 이력</h3>
     <div class="timeline" id="mTimeline"></div>
     <div class="legend">● 정회원(전기간) &nbsp; ◎ 시작/신규합류 &nbsp; ◐ 일부기간</div>
-    <button class="close-btn" onclick="closeSheet()">닫기</button>
+    <button class="submit-btn" style="margin-top:14px;" onclick="openEditStaff()">정보 수정</button>
+    <button class="close-btn" style="background:transparent;color:var(--ink-soft);" onclick="closeSheet()">닫기</button>
   </div>
 </div>
 
@@ -593,6 +763,7 @@ async function loadData(){
     DATA = json;
     renderStaff();
     renderCohort();
+    renderMatrix();
     renderSchedule();
   } catch(e){
     showError('데이터를 불러오지 못했습니다. CFG.url 설정을 확인해주세요. (' + e.message + ')');
@@ -608,6 +779,7 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
     document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
     document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id === 'panel-'+tab));
     document.getElementById('addFab').classList.toggle('hidden', tab !== 'staff');
+    document.getElementById('schedFab').style.display = (tab === 'schedule') ? 'flex' : 'none';
     window.scrollTo({top:0, behavior:'smooth'});
   });
 });
@@ -635,14 +807,23 @@ function latestGisu(participation){
 
 function renderStaff(){
   const q = (document.getElementById('staffSearch').value || '').trim();
+  const qNum = q.replace(/[^0-9]/g,'');
   const list = DATA.staff.filter(s=>{
     if(activeRoleFilter !== 'all' && s['구분'] !== activeRoleFilter) return false;
     if(!q) return true;
     const hay = [s['이름'], s['임상교회'], s['성별'], s['구분']].join(' ');
-    return hay.includes(q);
+    if(hay.includes(q)) return true;
+    const partKeys = Object.keys(s['참여기수']||{});
+    if(qNum){
+      // "61" 또는 "61기" 입력 시 해당 기수에 참여한 스태프 매칭
+      return partKeys.some(k => k.replace(/[^0-9]/g,'') === qNum);
+    }
+    return false;
   });
 
-  document.getElementById('staffCount').textContent = list.length + '명';
+  document.getElementById('staffCount').textContent = qNum
+    ? `${qNum}기 참여: ${list.length}명`
+    : list.length + '명';
 
   const wrap = document.getElementById('staffList');
   if(!list.length){
@@ -653,6 +834,11 @@ function renderStaff(){
   wrap.innerHTML = list.map((s, idx)=>{
     const originalIdx = DATA.staff.indexOf(s);
     const last = latestGisu(s['참여기수']);
+    let metaExtra = `최근참여 ${last}`;
+    if(qNum){
+      const matchKey = Object.keys(s['참여기수']||{}).find(k => k.replace(/[^0-9]/g,'') === qNum);
+      if(matchKey) metaExtra = `${matchKey} 참여 (${s['참여기수'][matchKey]})`;
+    }
     return `<div class="card staff-card" onclick="openStaff(${originalIdx})">
       <div class="staff-avatar ${roleClass(s['구분'])}">${initials(s['이름'])}</div>
       <div class="staff-main">
@@ -660,7 +846,7 @@ function renderStaff(){
           <span class="name">${s['이름']||''}</span>
           <span class="role-tag">${s['구분']||''}</span>
         </div>
-        <div class="meta">${s['임상교회']||'임상교회 미기재'} · 최근참여 ${last}</div>
+        <div class="meta">${s['임상교회']||'임상교회 미기재'} · ${metaExtra}</div>
       </div>
       <div class="staff-chevron">&#8250;</div>
     </div>`;
@@ -678,6 +864,7 @@ document.getElementById('staffFilters').addEventListener('click', (e)=>{
 });
 
 function openStaff(idx){
+  currentDetailIdx = idx;
   const s = DATA.staff[idx];
   document.getElementById('mName').textContent = s['이름'] || '-';
   document.getElementById('mRole').textContent = [s['구분'], s['성별']].filter(Boolean).join(' · ');
@@ -711,12 +898,53 @@ document.getElementById('staffOverlay').addEventListener('click', (e)=>{
   if(e.target.id === 'staffOverlay') closeSheet();
 });
 
-// ---------------- 신규 스태프 등록 ----------------
+// ---------------- 신규 스태프 등록 / 수정 ----------------
+let editingRow = null; // null이면 신규등록, 값이 있으면 해당 행 수정모드
+let currentDetailIdx = null;
+
 function openAddStaff(){
+  editingRow = null;
+  document.getElementById('formTitle').textContent = '신규 스태프 등록';
+  document.getElementById('formSub').textContent = '스태프 시트에 새 행으로 바로 추가됩니다';
+  document.getElementById('addSubmitBtn').textContent = '등록하기';
+  clearAddForm();
   document.getElementById('addMsg').className = 'form-msg';
   document.getElementById('addMsg').textContent = '';
   document.getElementById('addOverlay').classList.add('show');
 }
+
+function openEditStaff(){
+  if(currentDetailIdx === null) return;
+  const s = DATA.staff[currentDetailIdx];
+  editingRow = s['_row'];
+  closeSheet();
+
+  document.getElementById('formTitle').textContent = '스태프 정보 수정';
+  document.getElementById('formSub').textContent = s['이름'] + ' 님의 정보를 수정합니다';
+  document.getElementById('addSubmitBtn').textContent = '수정 저장';
+
+  document.getElementById('f_gubun').value = s['구분'] || '교사';
+  document.getElementById('f_gender').value = s['성별'] || '';
+  document.getElementById('f_name').value = s['이름'] || '';
+  document.getElementById('f_sikbyeol').value = s['식별'] || '';
+  document.getElementById('f_phone').value = s['전화'] || '';
+  document.getElementById('f_s1').value = s['1단계'] || '';
+  document.getElementById('f_s5').value = s['5단계'] || '';
+  document.getElementById('f_church').value = s['임상교회'] || '';
+  document.getElementById('f_gigan').value = s['임상기간'] || '';
+  document.getElementById('f_svcstart').value = s['헬퍼교사봉사시작'] || '';
+  document.getElementById('f_svcend').value = s['헬퍼교사봉사만료'] || '';
+  document.getElementById('f_hgigan').value = s['헬퍼헌신기간'] ?? '';
+  document.getElementById('f_tgigan').value = s['헌신총기간'] ?? '';
+  document.getElementById('f_participation').value = Object.entries(s['참여기수']||{})
+    .map(([g,m])=>g+':'+m).join(', ');
+  document.getElementById('f_pw').value = '';
+
+  document.getElementById('addMsg').className = 'form-msg';
+  document.getElementById('addMsg').textContent = '';
+  document.getElementById('addOverlay').classList.add('show');
+}
+
 function closeAddSheet(){
   document.getElementById('addOverlay').classList.remove('show');
 }
@@ -724,7 +952,18 @@ document.getElementById('addOverlay').addEventListener('click', (e)=>{
   if(e.target.id === 'addOverlay') closeAddSheet();
 });
 
-async function submitAddStaff(){
+function parseParticipationInput(str){
+  const out = {};
+  (str||'').split(',').forEach(part=>{
+    const seg = part.trim();
+    if(!seg) return;
+    const [g, m] = seg.split(':').map(x=>x && x.trim());
+    if(g && m) out[g] = m;
+  });
+  return out;
+}
+
+async function submitStaffForm(){
   const name = document.getElementById('f_name').value.trim();
   const pw = document.getElementById('f_pw').value;
   const msg = document.getElementById('addMsg');
@@ -750,49 +989,110 @@ async function submitAddStaff(){
     '헬퍼교사봉사만료': document.getElementById('f_svcend').value.trim(),
     '헬퍼헌신기간': document.getElementById('f_hgigan').value.trim(),
     '헌신총기간': document.getElementById('f_tgigan').value.trim(),
-    '참여기수': {}
+    '참여기수': parseParticipationInput(document.getElementById('f_participation').value)
   };
 
+  const isEdit = editingRow !== null;
+  if(isEdit) payload['_row'] = editingRow;
+
   const btn = document.getElementById('addSubmitBtn');
-  btn.disabled = true; btn.textContent = '등록 중...';
+  btn.disabled = true; btn.textContent = isEdit ? '저장 중...' : '등록 중...';
 
   try{
     const res = await fetch(CFG.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'addStaff', pw: pw, payload: payload })
+      body: JSON.stringify({ action: isEdit ? 'updateStaff' : 'addStaff', pw: pw, payload: payload })
     });
     const json = await res.json();
 
     if(json.ok){
       msg.className = 'form-msg ok';
-      msg.textContent = json.duplicateName
-        ? '등록 완료 (동명이인이 이미 있어 확인이 필요할 수 있습니다)'
-        : '등록 완료되었습니다.';
+      msg.textContent = isEdit
+        ? '수정이 저장되었습니다.'
+        : (json.duplicateName ? '등록 완료 (동명이인이 이미 있어 확인이 필요할 수 있습니다)' : '등록 완료되었습니다.');
       await loadData();
       setTimeout(()=>{
         closeAddSheet();
         clearAddForm();
+        editingRow = null;
       }, 900);
     } else {
       msg.className = 'form-msg err';
-      msg.textContent = json.error || '등록에 실패했습니다.';
+      msg.textContent = json.error || '처리에 실패했습니다.';
     }
   } catch(e){
     msg.className = 'form-msg err';
-    msg.textContent = '등록 중 오류가 발생했습니다: ' + e.message;
+    msg.textContent = '처리 중 오류가 발생했습니다: ' + e.message;
   } finally {
-    btn.disabled = false; btn.textContent = '등록하기';
+    btn.disabled = false; btn.textContent = isEdit ? '수정 저장' : '등록하기';
   }
 }
 
 function clearAddForm(){
   ['f_name','f_sikbyeol','f_phone','f_s1','f_s5','f_church','f_gigan',
-   'f_svcstart','f_svcend','f_hgigan','f_tgigan','f_pw'].forEach(id=>{
+   'f_svcstart','f_svcend','f_hgigan','f_tgigan','f_participation','f_pw'].forEach(id=>{
     document.getElementById(id).value = '';
   });
   document.getElementById('f_gubun').value = '교사';
   document.getElementById('f_gender').value = '';
+}
+
+// ---------------- Matrix (기수별 스탭인원 현황) ----------------
+function cohortLabelMap_(){
+  const map = {};
+  (DATA.cohort||[]).forEach(r=>{
+    const s = String(r['기수']||'');
+    const m = s.match(/^(\d+)기\(([^)]*)\)/);
+    if(m){
+      map[m[1]] = m[2].replace(/[^0-9상하]/g,'');
+    }
+  });
+  return map;
+}
+
+function renderMatrix(){
+  const labelMap = cohortLabelMap_();
+  const gisuSet = new Set();
+  (DATA.staff||[]).forEach(s=>{
+    Object.keys(s['참여기수']||{}).forEach(k=>{
+      const n = parseInt(k);
+      if(n) gisuSet.add(n);
+    });
+  });
+  const gisuList = Array.from(gisuSet).sort((a,b)=>a-b);
+
+  const teachers = (DATA.staff||[]).filter(s=>s['구분']==='교사');
+  const helpers = (DATA.staff||[]).filter(s=>s['구분']==='헬퍼');
+  const preHelpers = (DATA.staff||[]).filter(s=>s['구분']==='예비헬퍼');
+
+  let html = '<thead><tr><th class="namehead">이름</th>';
+  gisuList.forEach(n=>{
+    const lbl = labelMap[n] || (n+'기');
+    html += `<th class="colhead">${lbl}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  function renderGroup(title, list, filled){
+    if(!list.length) return;
+    html += `<tr class="section-row"><td colspan="${gisuList.length+1}">${title} (${list.length}명)</td></tr>`;
+    list.forEach(s=>{
+      const idx = DATA.staff.indexOf(s);
+      html += `<tr><td class="namecell" onclick="openStaff(${idx})">${s['이름']}</td>`;
+      gisuList.forEach(n=>{
+        const has = (s['참여기수']||{})[n+'기'];
+        html += `<td>${has ? `<span class="mk ${filled?'filled':'hollow'}">${filled?'●':'○'}</span>` : ''}</td>`;
+      });
+      html += '</tr>';
+    });
+  }
+
+  renderGroup('교사', teachers, true);
+  renderGroup('헬퍼', helpers, false);
+  renderGroup('예비헬퍼', preHelpers, false);
+
+  html += '</tbody>';
+  document.getElementById('matrixTable').innerHTML = html;
 }
 
 // ---------------- Cohort ----------------
@@ -865,6 +1165,118 @@ function renderSchedule(){
 }
 function toggleSched(idx){
   document.getElementById('sched-'+idx).classList.toggle('open');
+}
+
+// ---------------- 신규 스케줄 등록 (기존 기수 복사) ----------------
+function buildWeekInputs_(){
+  let html = '';
+  for(let i=1;i<=15;i++){
+    html += `<div class="week-input-row"><span class="wl">${i}주</span><input type="text" id="sf_w${i}" placeholder="예: 그룹"></div>`;
+  }
+  document.getElementById('sf_weeks').innerHTML = html;
+}
+
+function openAddSchedule(){
+  buildWeekInputs_();
+  const sel = document.getElementById('sf_template');
+  sel.innerHTML = '<option value="">-- 빈 양식으로 시작 --</option>' +
+    (DATA.schedule||[]).map((r,i)=>`<option value="${i}">${r['기수라벨']}</option>`).join('');
+  clearScheduleForm();
+  document.getElementById('schedMsg').className = 'form-msg';
+  document.getElementById('schedMsg').textContent = '';
+  document.getElementById('scheduleOverlay').classList.add('show');
+}
+function closeScheduleSheet(){
+  document.getElementById('scheduleOverlay').classList.remove('show');
+}
+document.getElementById('scheduleOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'scheduleOverlay') closeScheduleSheet();
+});
+
+function clearScheduleForm(){
+  ['sf_gisulabel','sf_period','sf_banjang','sf_chongmu','sf_bigo',
+   'sf_group','sf_full','sf_hyu','sf_total','sf_pw'].forEach(id=>{
+    document.getElementById(id).value = '';
+  });
+  for(let i=1;i<=15;i++){ document.getElementById('sf_w'+i).value = ''; }
+}
+
+function applyScheduleTemplate(){
+  const idx = document.getElementById('sf_template').value;
+  if(idx === ''){ clearScheduleForm(); return; }
+  const r = DATA.schedule[parseInt(idx)];
+  document.getElementById('sf_gisulabel').value = (r['기수라벨']||'') + ' (복사)';
+  document.getElementById('sf_period').value = r['훈련기간'] || '';
+  document.getElementById('sf_banjang').value = r['반장'] || '';
+  document.getElementById('sf_chongmu').value = r['총무'] || '';
+  document.getElementById('sf_bigo').value = r['비고'] || '';
+  document.getElementById('sf_group').value = r['그룹보고'] ?? '';
+  document.getElementById('sf_full').value = r['전체보고'] ?? '';
+  document.getElementById('sf_hyu').value = r['휴강'] ?? '';
+  document.getElementById('sf_total').value = r['총계'] ?? '';
+  for(let i=1;i<=15;i++){
+    document.getElementById('sf_w'+i).value = r[i+'주'] || '';
+  }
+}
+
+async function submitSchedule(){
+  const label = document.getElementById('sf_gisulabel').value.trim();
+  const pw = document.getElementById('sf_pw').value;
+  const msg = document.getElementById('schedMsg');
+
+  if(!label){
+    msg.className = 'form-msg err'; msg.textContent = '기수라벨을 입력해주세요.'; return;
+  }
+  if(!pw){
+    msg.className = 'form-msg err'; msg.textContent = '비밀번호를 입력해주세요.'; return;
+  }
+
+  const payload = {
+    '기수라벨': label,
+    '훈련기간': document.getElementById('sf_period').value.trim(),
+    '반장': document.getElementById('sf_banjang').value.trim(),
+    '총무': document.getElementById('sf_chongmu').value.trim(),
+    '기수': label,
+    '비고': document.getElementById('sf_bigo').value.trim(),
+    '그룹보고': document.getElementById('sf_group').value.trim(),
+    '전체보고': document.getElementById('sf_full').value.trim(),
+    '휴강': document.getElementById('sf_hyu').value.trim(),
+    '개강평가기도생략수료': '',
+    '총계': document.getElementById('sf_total').value.trim()
+  };
+  for(let i=1;i<=15;i++){
+    payload[i+'주'] = document.getElementById('sf_w'+i).value.trim();
+  }
+
+  const btn = document.getElementById('schedSubmitBtn');
+  btn.disabled = true; btn.textContent = '등록 중...';
+
+  try{
+    const res = await fetch(CFG.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'addSchedule', pw: pw, payload: payload })
+    });
+    const json = await res.json();
+
+    if(json.ok){
+      msg.className = 'form-msg ok';
+      msg.textContent = '등록 완료되었습니다.';
+      await loadData();
+      setTimeout(()=>{
+        closeScheduleSheet();
+        clearScheduleForm();
+      }, 900);
+    } else {
+      msg.className = 'form-msg err';
+      msg.textContent = json.error || '등록에 실패했습니다.';
+    }
+  } catch(e){
+    msg.className = 'form-msg err';
+    msg.textContent = '등록 중 오류가 발생했습니다: ' + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = '등록하기';
+  }
 }
 
 loadData();
