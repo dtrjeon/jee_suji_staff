@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>전도폭발 수주반 스텝현황</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+@font-face {
+  font-family: 'Pretendard';
+  src: url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2-variations');
+  font-weight: 45 920;
+}
+
+:root{
+  --navy: #1b2a4a;
+  --navy-deep: #10192e;
+  --gold: #b8863f;
+  --gold-soft: #e8d3ab;
+  --cream: #f7f4ee;
+  --paper: #ffffff;
+  --ink: #23262b;
+  --ink-soft: #6b7280;
+  --line: #e6e1d6;
+  --good: #2f7d5b;
+  --warn: #b3542f;
+  --radius: 14px;
+  --shadow: 0 2px 10px rgba(27,42,74,0.08);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family: 'Pretendard', -apple-system, 'Malgun Gothic', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  min-height:100vh;
+  padding-bottom: 90px;
+}
+
+/* ---------- Header ---------- */
+header.top{
+  background: linear-gradient(155deg, var(--navy) 0%, var(--navy-deep) 100%);
+  color: #fff;
+  padding: 22px 18px 20px;
+  position: sticky;
+  top:0;
+  z-index: 20;
+  box-shadow: 0 4px 14px rgba(16,25,46,0.25);
+}
+header.top .eyebrow{
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+header.top h1{
+  font-size: 19px;
+  margin: 0 0 2px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+header.top .sub{
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+}
+header.top .stamp{
+  position:absolute;
+  right: 18px;
+  top: 22px;
+  width: 40px;
+  height:40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-soft);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size: 10px;
+  color: var(--gold-soft);
+  font-weight: 700;
+  line-height:1.1;
+  text-align:center;
+}
+
+/* ---------- Tabs ---------- */
+nav.tabs{
+  display:flex;
+  gap: 6px;
+  padding: 0 14px;
+  margin-top: 16px;
+}
+nav.tabs button{
+  flex:1;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: rgba(255,255,255,0.75);
+  padding: 9px 4px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor:pointer;
+  transition: all .15s ease;
+}
+nav.tabs button.active{
+  background: var(--gold-soft);
+  color: var(--navy-deep);
+  border-color: var(--gold-soft);
+}
+
+main{
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 16px 14px 8px;
+}
+
+.panel{ display:none; }
+.panel.active{ display:block; animation: fade .25s ease; }
+@keyframes fade{ from{opacity:0; transform: translateY(4px);} to{opacity:1; transform:none;} }
+
+/* ---------- shared card ---------- */
+.card{
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Staff tab ---------- */
+.searchbar{
+  display:flex;
+  gap:8px;
+  margin-bottom: 12px;
+}
+.searchbar input{
+  flex:1;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--ink);
+}
+.searchbar input:focus{ outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.filter-chips{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  padding-bottom: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.filter-chips::-webkit-scrollbar{display:none;}
+.chip{
+  flex: none;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.chip.active{
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+.result-count{
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin: 2px 2px 10px;
+}
+
+.staff-list{ display:flex; flex-direction:column; gap:10px; }
+.staff-card{
+  padding: 13px 14px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.staff-avatar{
+  width: 42px; height:42px; border-radius:50%;
+  background: var(--navy);
+  color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:14px;
+  flex:none;
+}
+.staff-avatar.helper{ background: var(--gold); color: var(--navy-deep); }
+.staff-avatar.prehelper{ background: #cbd1dc; color: var(--navy-deep); }
+.staff-main{ flex:1; min-width:0; }
+.staff-main .row1{ display:flex; align-items:baseline; gap:6px; }
+.staff-main .name{ font-size: 15px; font-weight:700; }
+.staff-main .role-tag{
+  font-size:11px; font-weight:600; color: var(--ink-soft);
+  background: var(--cream); border-radius:6px; padding:1px 6px;
+}
+.staff-main .meta{ font-size: 12px; color: var(--ink-soft); margin-top:2px; }
+.staff-chevron{ color: var(--line); font-size: 18px; }
+
+.empty-state{
+  text-align:center; padding: 50px 20px; color: var(--ink-soft);
+}
+.empty-state .glyph{ font-size:28px; margin-bottom:8px; }
+
+/* ---------- modal ---------- */
+.overlay{
+  position:fixed; inset:0; background: rgba(16,25,46,0.55);
+  display:none; align-items:flex-end; justify-content:center;
+  z-index: 50;
+}
+.overlay.show{ display:flex; }
+.sheet{
+  background: var(--paper);
+  width:100%; max-width: 620px;
+  border-radius: 20px 20px 0 0;
+  max-height: 86vh;
+  overflow-y:auto;
+  padding: 8px 20px 28px;
+  animation: slideup .2s ease;
+}
+@keyframes slideup{ from{transform: translateY(24px); opacity:.6;} to{transform:none; opacity:1;} }
+.sheet .grabber{
+  width:36px; height:4px; background: var(--line); border-radius:2px;
+  margin: 10px auto 14px;
+}
+.sheet h2{ margin: 0 0 2px; font-size:20px; }
+.sheet .sub{ color:var(--ink-soft); font-size:13px; margin-bottom:16px;}
+.detail-grid{
+  display:grid; grid-template-columns: 1fr 1fr; gap:10px 14px;
+  margin-bottom: 18px;
+}
+.detail-grid .d{
+  background: var(--cream); border-radius: 10px; padding: 9px 11px;
+}
+.detail-grid .d .k{ font-size:10.5px; color:var(--ink-soft); font-weight:600; }
+.detail-grid .d .v{ font-size:13.5px; font-weight:600; margin-top:2px; word-break:break-all;}
+.sheet h3.section{
+  font-size: 13px; color: var(--ink-soft); margin: 18px 0 8px; font-weight:700;
+}
+.timeline{ display:flex; flex-wrap:wrap; gap:6px; }
+.tl-badge{
+  font-size: 11.5px; font-weight:700; padding: 5px 9px; border-radius: 8px;
+  background: var(--cream); color: var(--ink);
+  display:flex; align-items:center; gap:4px;
+}
+.tl-badge .mark{ font-size:13px; }
+.legend{ font-size:11px; color: var(--ink-soft); margin-top:10px; line-height:1.7; }
+.close-btn{
+  position: sticky; bottom:0; margin-top: 20px;
+  width:100%; padding: 12px; border:none; border-radius: 12px;
+  background: var(--navy); color:#fff; font-weight:700; font-size:14px; cursor:pointer;
+}
+
+/* ---------- Cohort tab ---------- */
+.stat-summary{
+  display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-bottom:14px;
+}
+.stat-summary .s{
+  padding: 12px 8px; text-align:center;
+}
+.stat-summary .s .num{ font-size: 19px; font-weight:800; color: var(--navy); }
+.stat-summary .s .lbl{ font-size: 10.5px; color: var(--ink-soft); margin-top:2px; }
+
+.cohort-list{ display:flex; flex-direction:column; gap:10px; }
+.cohort-card{ padding: 14px 15px; }
+.cohort-card .head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+.cohort-card .gisu{ font-size:15px; font-weight:700; }
+.cohort-card .rate{ font-size: 13px; font-weight:800; color: var(--good); }
+.cohort-card .rate.low{ color: var(--warn); }
+.bar-bg{ height:6px; background: var(--cream); border-radius:4px; overflow:hidden; margin-bottom:10px;}
+.bar-fill{ height:100%; background: linear-gradient(90deg, var(--gold), var(--navy)); border-radius:4px; }
+.cohort-mini{ display:flex; flex-wrap:wrap; gap: 6px 14px; font-size: 11.5px; color: var(--ink-soft);}
+.cohort-mini b{ color: var(--ink); font-weight:700; }
+
+/* ---------- Schedule tab ---------- */
+.sched-list{ display:flex; flex-direction:column; gap:10px; }
+.sched-card{ padding:0; overflow:hidden; }
+.sched-head{
+  padding: 13px 15px; display:flex; justify-content:space-between; align-items:center;
+  cursor:pointer;
+}
+.sched-head .left .gisu{ font-size:14.5px; font-weight:700; }
+.sched-head .left .period{ font-size:11.5px; color:var(--ink-soft); margin-top:2px; }
+.sched-head .roles{ font-size:11px; color: var(--ink-soft); text-align:right; }
+.sched-caret{ margin-left:8px; color: var(--line); transition: transform .2s ease; }
+.sched-card.open .sched-caret{ transform: rotate(180deg); }
+.sched-body{
+  display:none; padding: 4px 15px 15px; border-top: 1px solid var(--line);
+}
+.sched-card.open .sched-body{ display:block; }
+.week-row{
+  display:flex; justify-content:space-between; padding: 7px 0;
+  border-bottom: 1px dashed var(--line); font-size:12.5px;
+}
+.week-row:last-child{ border-bottom:none; }
+.week-row .wk{ color: var(--ink-soft); font-weight:600; width:44px; flex:none; }
+.week-row .ev{ flex:1; text-align:right; font-weight:600; }
+.sched-tags{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+.tag{ font-size:11px; background: var(--cream); border-radius:6px; padding:3px 8px; color:var(--ink-soft); font-weight:600;}
+
+/* ---------- loading / error ---------- */
+#loadingBar{
+  position:fixed; top:0; left:0; right:0; height:3px; background: var(--gold);
+  transform: scaleX(0); transform-origin: left; transition: transform .3s ease; z-index:60;
+}
+#loadingBar.show{ animation: loadpulse 1s ease-in-out infinite; }
+@keyframes loadpulse{ 0%{transform:scaleX(.1);} 50%{transform:scaleX(.7);} 100%{transform:scaleX(.1);} }
+.err-banner{
+  background:#fbeae2; color: var(--warn); border-radius:10px; padding:10px 13px;
+  font-size:12.5px; margin-bottom:12px; display:none;
+}
+.err-banner.show{ display:block; }
+
+/* ---------- bottom tab bar (mirrors top for thumb reach) ---------- */
+footer.tabbar{
+  position:fixed; bottom:0; left:0; right:0;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  display:flex;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  z-index: 20;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+}
+footer.tabbar button{
+  flex:1; background:none; border:none; padding:8px 2px; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  color: var(--ink-soft); font-size:11px; font-weight:600; font-family:inherit;
+}
+footer.tabbar button .ic{ font-size:18px; }
+footer.tabbar button.active{ color: var(--navy); }
+footer.tabbar button.active .ic{ color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div id="loadingBar"></div>
+
+<header class="top">
+  <div class="eyebrow">JIGUCHON EE MINISTRY</div>
+  <h1>수주반 스텝현황</h1>
+  <div class="sub">전도폭발훈련 31~62기 스태프 · 통계 · 스케줄 통합관리</div>
+  <div class="stamp">JEE<br>수주</div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="staff">스태프</button>
+    <button class="tab-btn" data-tab="cohort">기수통계</button>
+    <button class="tab-btn" data-tab="schedule">스케줄</button>
+  </nav>
+</header>
+
+<main>
+  <div class="err-banner" id="errBanner"></div>
+
+  <!-- ============ STAFF PANEL ============ -->
+  <section class="panel active" id="panel-staff">
+    <div class="searchbar">
+      <input type="text" id="staffSearch" placeholder="이름 · 임상교회 · 성별로 검색">
+    </div>
+    <div class="filter-chips" id="staffFilters">
+      <div class="chip active" data-role="all">전체</div>
+      <div class="chip" data-role="교사">교사</div>
+      <div class="chip" data-role="헬퍼">헬퍼</div>
+      <div class="chip" data-role="예비헬퍼">예비헬퍼</div>
+    </div>
+    <div class="result-count" id="staffCount"></div>
+    <div class="staff-list" id="staffList"></div>
+  </section>
+
+  <!-- ============ COHORT PANEL ============ -->
+  <section class="panel" id="panel-cohort">
+    <div class="stat-summary" id="cohortSummary"></div>
+    <div class="cohort-list" id="cohortList"></div>
+  </section>
+
+  <!-- ============ SCHEDULE PANEL ============ -->
+  <section class="panel" id="panel-schedule">
+    <div class="sched-list" id="schedList"></div>
+  </section>
+</main>
+
+<footer class="tabbar">
+  <button class="tab-btn active" data-tab="staff"><span class="ic">&#128100;</span>스태프</button>
+  <button class="tab-btn" data-tab="cohort"><span class="ic">&#128202;</span>기수통계</button>
+  <button class="tab-btn" data-tab="schedule"><span class="ic">&#128197;</span>스케줄</button>
+</footer>
+
+<!-- ============ STAFF DETAIL MODAL ============ -->
+<div class="overlay" id="staffOverlay">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h2 id="mName">-</h2>
+    <div class="sub" id="mRole">-</div>
+    <div class="detail-grid" id="mGrid"></div>
+    <h3 class="section">기수별 참여 이력</h3>
+    <div class="timeline" id="mTimeline"></div>
+    <div class="legend">● 정회원(전기간) &nbsp; ◎ 시작/신규합류 &nbsp; ◐ 일부기간</div>
+    <button class="close-btn" onclick="closeSheet()">닫기</button>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// 설정: Apps Script 배포 후 발급되는 웹앱 URL을 아래에 붙여넣으세요.
+// 배포 방법: 스프레드시트 → 확장프로그램 → Apps Script → Code.gs 붙여넣기
+//           → setupData() 1회 실행 → 배포 → 웹앱으로 배포 → 액세스 권한 "모든 사용자"
+// =====================================================================
+const CFG = {
+  url: 'https://script.google.com/macros/s/AKfycbzLHy1XPHMiIynMIK6NKZMUPgJ9wfWjsxpThNcjkVegNLXODdko54AdWavD14BCKsjQ/exec'
+};
+
+let DATA = { cohort: [], staff: [], schedule: [] };
+let activeRoleFilter = 'all';
+
+function showLoading(v){
+  document.getElementById('loadingBar').classList.toggle('show', v);
+}
+function showError(msg){
+  const b = document.getElementById('errBanner');
+  b.textContent = msg;
+  b.classList.add('show');
+}
+
+async function loadData(){
+  showLoading(true);
+  try {
+    const res = await fetch(CFG.url + '?action=all');
+    const json = await res.json();
+    DATA = json;
+    renderStaff();
+    renderCohort();
+    renderSchedule();
+  } catch(e){
+    showError('데이터를 불러오지 못했습니다. CFG.url 설정을 확인해주세요. (' + e.message + ')');
+  } finally {
+    showLoading(false);
+  }
+}
+
+// ---------------- Tabs ----------------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id === 'panel-'+tab));
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
+
+// ---------------- Staff ----------------
+function roleClass(gubun){
+  if(gubun === '헬퍼') return 'helper';
+  if(gubun === '예비헬퍼') return 'prehelper';
+  return '';
+}
+function initials(name){
+  return (name||'').slice(0,1);
+}
+function latestGisu(participation){
+  const keys = Object.keys(participation||{});
+  if(!keys.length) return '-';
+  // 기수 문자열 "31기" -> 31 파싱해서 최댓값
+  let best = keys[0], bestNum = parseInt(keys[0]) || 0;
+  keys.forEach(k=>{
+    const n = parseInt(k) || 0;
+    if(n > bestNum){ bestNum = n; best = k; }
+  });
+  return best;
+}
+
+function renderStaff(){
+  const q = (document.getElementById('staffSearch').value || '').trim();
+  const list = DATA.staff.filter(s=>{
+    if(activeRoleFilter !== 'all' && s['구분'] !== activeRoleFilter) return false;
+    if(!q) return true;
+    const hay = [s['이름'], s['임상교회'], s['성별'], s['구분']].join(' ');
+    return hay.includes(q);
+  });
+
+  document.getElementById('staffCount').textContent = list.length + '명';
+
+  const wrap = document.getElementById('staffList');
+  if(!list.length){
+    wrap.innerHTML = '<div class="empty-state"><div class="glyph">&#128269;</div>검색 결과가 없습니다</div>';
+    return;
+  }
+
+  wrap.innerHTML = list.map((s, idx)=>{
+    const originalIdx = DATA.staff.indexOf(s);
+    const last = latestGisu(s['참여기수']);
+    return `<div class="card staff-card" onclick="openStaff(${originalIdx})">
+      <div class="staff-avatar ${roleClass(s['구분'])}">${initials(s['이름'])}</div>
+      <div class="staff-main">
+        <div class="row1">
+          <span class="name">${s['이름']||''}</span>
+          <span class="role-tag">${s['구분']||''}</span>
+        </div>
+        <div class="meta">${s['임상교회']||'임상교회 미기재'} · 최근참여 ${last}</div>
+      </div>
+      <div class="staff-chevron">&#8250;</div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('staffSearch').addEventListener('input', renderStaff);
+document.getElementById('staffFilters').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  document.querySelectorAll('#staffFilters .chip').forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active');
+  activeRoleFilter = chip.dataset.role;
+  renderStaff();
+});
+
+function openStaff(idx){
+  const s = DATA.staff[idx];
+  document.getElementById('mName').textContent = s['이름'] || '-';
+  document.getElementById('mRole').textContent = [s['구분'], s['성별']].filter(Boolean).join(' · ');
+
+  const grid = [
+    ['전화', s['전화']],
+    ['임상교회', s['임상교회']],
+    ['임상기간', s['임상기간']],
+    ['1단계/5단계 이수', [s['1단계'], s['5단계']].filter(Boolean).join(' ~ ')],
+    ['헬퍼교사 봉사기간', [s['헬퍼교사봉사시작'], s['헬퍼교사봉사만료']].filter(Boolean).join(' ~ ')],
+    ['헌신 총기간(년)', s['헌신총기간']],
+    ['의무교사 임기', [s['의무시작'], s['의무종료']].filter(Boolean).map(x=>x+'기').join(' ~ ')]
+  ];
+  document.getElementById('mGrid').innerHTML = grid.map(([k,v])=>{
+    if(v === undefined || v === null || v === '') return '';
+    return `<div class="d"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  }).join('');
+
+  const part = s['참여기수'] || {};
+  const entries = Object.entries(part).sort((a,b)=> (parseInt(a[0])||0) - (parseInt(b[0])||0));
+  document.getElementById('mTimeline').innerHTML = entries.length
+    ? entries.map(([g,mark])=>`<div class="tl-badge"><span class="mark">${mark}</span>${g}</div>`).join('')
+    : '<span style="font-size:12px;color:var(--ink-soft)">참여 이력 없음</span>';
+
+  document.getElementById('staffOverlay').classList.add('show');
+}
+function closeSheet(){
+  document.getElementById('staffOverlay').classList.remove('show');
+}
+document.getElementById('staffOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'staffOverlay') closeSheet();
+});
+
+// ---------------- Cohort ----------------
+function renderCohort(){
+  const rows = DATA.cohort.filter(r => r['결신율'] !== null && r['결신율'] !== undefined && r['결신율'] !== '');
+  if(rows.length){
+    const avgRate = rows.reduce((a,r)=>a+Number(r['결신율']||0),0) / rows.length;
+    const totalDecisions = rows.reduce((a,r)=>a+Number(r['결신']||0),0);
+    document.getElementById('cohortSummary').innerHTML = `
+      <div class="card s"><div class="num">${DATA.cohort.length}</div><div class="lbl">집계 기수</div></div>
+      <div class="card s"><div class="num">${(avgRate*100).toFixed(1)}%</div><div class="lbl">평균 결신율</div></div>
+      <div class="card s"><div class="num">${totalDecisions}</div><div class="lbl">누적 결신자</div></div>
+    `;
+  }
+
+  const wrap = document.getElementById('cohortList');
+  wrap.innerHTML = DATA.cohort.map(r=>{
+    const rate = r['결신율'];
+    const ratePct = (rate !== null && rate !== undefined && rate !== '') ? (Number(rate)*100) : null;
+    const rateLabel = ratePct !== null ? ratePct.toFixed(1)+'%' : '자료없음';
+    const rateClass = ratePct !== null && ratePct < 70 ? 'low' : '';
+    return `<div class="card cohort-card">
+      <div class="head">
+        <span class="gisu">${r['기수']}</span>
+        <span class="rate ${rateClass}">${rateLabel}</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${ratePct||0}%"></div></div>
+      <div class="cohort-mini">
+        <span>조 <b>${r['조']??'-'}</b></span>
+        <span>합계인원 <b>${r['합계']??'-'}</b></span>
+        <span>교사/헬퍼 <b>${r['교사_헬퍼']??'-'}</b></span>
+        <span>총인원 <b>${r['총인원']??'-'}</b></span>
+        <span>복음제시 <b>${r['복음제시']??'-'}</b></span>
+        <span>결신 <b>${r['결신']??'-'}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---------------- Schedule ----------------
+function renderSchedule(){
+  const wrap = document.getElementById('schedList');
+  wrap.innerHTML = DATA.schedule.map((r, idx)=>{
+    const weeks = [];
+    for(let i=1;i<=15;i++){
+      const v = r[i+'주'];
+      if(v) weeks.push([i+'주', v]);
+    }
+    return `<div class="card sched-card" id="sched-${idx}">
+      <div class="sched-head" onclick="toggleSched(${idx})">
+        <div class="left">
+          <div class="gisu">${r['기수라벨']}</div>
+          <div class="period">${r['훈련기간']||'훈련기간 미기재'}</div>
+        </div>
+        <div style="display:flex;align-items:center;">
+          <div class="roles">반장 ${r['반장']||'-'}<br>총무 ${r['총무']||'-'}</div>
+          <div class="sched-caret">&#9662;</div>
+        </div>
+      </div>
+      <div class="sched-body">
+        ${weeks.map(([wk,ev])=>`<div class="week-row"><span class="wk">${wk}</span><span class="ev">${ev}</span></div>`).join('')}
+        <div class="sched-tags">
+          <span class="tag">그룹보고 ${r['그룹보고']??0}회</span>
+          <span class="tag">전체보고 ${r['전체보고']??0}회</span>
+          <span class="tag">휴강 ${r['휴강']??0}회</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleSched(idx){
+  document.getElementById('sched-'+idx).classList.toggle('open');
+}
+
+loadData();
+</script>
+</body>
+</html>
